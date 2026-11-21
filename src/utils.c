@@ -72,3 +72,20 @@ void write_diary_to_file(const char *filename, const char *text) {
     fclose(file);
     printf("Записано в %s.\n", filename);
 }
+
+int remove_items_by_id(int inventory[], int size, int item_id) {
+    int removed_count = 0;
+    for (int i = 0; i < size; i++) {
+        if (inventory[i] == item_id) {
+            inventory[i] = 0; 
+            removed_count++;
+        }
+    }
+    return removed_count;
+}
+
+void put_item_in_slot(int inventory[], int size, int index, int id) {
+    if (index >= 0 && index < size) {
+        inventory[index] = id;
+    }
+}

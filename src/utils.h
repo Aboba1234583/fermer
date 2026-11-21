@@ -15,5 +15,7 @@ void load_item_names(const char *filename, char item_names[][MAX_NAME_LEN]);
 void print_clock(int day, int hour);
 void print_inventory(const int inventory[], char item_names[][MAX_NAME_LEN], int size);
 void write_diary_to_file(const char *filename, const char *text);
+int remove_items_by_id(int inventory[], int size, int item_id);
+void put_item_in_slot(int inventory[], int size, int index, int id);
 
 #endif

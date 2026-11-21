@@ -49,18 +49,37 @@ void generate_map(Map *m, Player *p) {
     }
     
     int f_placed = 0;
+    int cy = 0, cx = 0;
     while (!f_placed) {
         int ty = rand() % m->height;
         int tx = rand() % m->width;
-        if (m->grid[ty][tx] == EMPTY) { m->grid[ty][tx] = CAMP; f_placed = 1; }
+        if (m->grid[ty][tx] == EMPTY) { 
+            m->grid[ty][tx] = CAMP; 
+            cy = ty; cx = tx;
+            f_placed = 1; 
+        }
     }
+    
+    if (cy > 0) m->grid[cy - 1][cx] = EMPTY;
+    if (cy < m->height - 1) m->grid[cy + 1][cx] = EMPTY;
+    if (cx > 0) m->grid[cy][cx - 1] = EMPTY;
+    if (cx < m->width - 1) m->grid[cy][cx + 1] = EMPTY;
+    m->grid[cy][cx] = CAMP;
     
     int h_placed = 0;
     while (!h_placed) {
         int ty = rand() % m->height;
         int tx = rand() % m->width;
-        if (m->grid[ty][tx] == EMPTY) { p->y = ty; p->x = tx; h_placed = 1; }
+        if (m->grid[ty][tx] == EMPTY) { 
+            p->y = ty; p->x = tx; 
+            h_placed = 1; 
+        }
     }
+    
+    if (p->y > 0) m->grid[p->y - 1][p->x] = EMPTY;
+    if (p->y < m->height - 1) m->grid[p->y + 1][p->x] = EMPTY;
+    if (p->x > 0) m->grid[p->y][p->x - 1] = EMPTY;
+    if (p->x < m->width - 1) m->grid[p->y][p->x + 1] = EMPTY;
 }
 
 void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char item_names[][MAX_NAME_LEN]) {
@@ -81,7 +100,8 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
         else if (m->biome == BIOME_SWAMP) printf("Биом: Топь\n");
         else if (m->biome == BIOME_RUINS) printf("Биом: Каменные руины\n");
         else if (m->biome == BIOME_CAVE) printf("Биом: Кристальная пещера\n");
-        printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d\n\n", p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold);
+        printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d\n", p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold);
+        printf("Переходов через край: %d/3\n\n", edge_crosses);
         
         for (int i = 0; i < m->height; i++) {
             for (int j = 0; j < m->width; j++) {
@@ -117,7 +137,10 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
         else continue;
 
         int crossed = 0;
-        if (new_y < 0 || new_y >= m->height || new_x < 0 || new_x >= m->width) crossed = 1;
+        if (new_y < 0 || new_y >= m->height || new_x < 0 || new_x >= m->width) {
+            crossed = 1;
+        }
+
         new_y = (new_y % m->height + m->height) % m->height;
         new_x = (new_x % m->width + m->width) % m->width;
 
@@ -125,7 +148,12 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
             printf("Путь заблокирован.\n"); continue;
         }
 
-        p->stamina--;
+        if (m->biome == BIOME_SWAMP) {
+            p->stamina -= 2;
+        } else {
+            p->stamina--;
+        }
+        
         if (p->stamina <= 0) {
             printf("Вы устали! Эвакуация...\n");
             p->gold /= 2;
@@ -151,7 +179,8 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
             m = create_map(m->depth + 1);
             generate_map(m, p);
             cell_under = m->grid[p->y][p->x];
-            edge_crosses = 0; portal_active = 0;
+            edge_crosses = 0; 
+            portal_active = 0;
         }
 
         m->grid[p->y][p->x] = PLAYER_SYM;
@@ -160,11 +189,15 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
             edge_crosses++;
             if (edge_crosses >= 3 && !portal_active) {
                 portal_active = 1;
-                printf("Появился портал (P)!\n");
+                printf("Вы заблудились! Появился портал (P).\n");
                 int p_placed = 0;
                 while (!p_placed) {
-                    int ty = rand() % m->height, tx = rand() % m->width;
-                    if (m->grid[ty][tx] == EMPTY) { m->grid[ty][tx] = PORTAL; p_placed = 1; }
+                    int ty = rand() % m->height;
+                    int tx = rand() % m->width;
+                    if (m->grid[ty][tx] == EMPTY && !(ty == p->y && tx == p->x)) { 
+                        m->grid[ty][tx] = PORTAL; 
+                        p_placed = 1; 
+                    }
                 }
             }
         }
