@@ -95,14 +95,14 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
     int edge_crosses = 0, portal_active = 0;
 
     while (1) {
-
-        if(*current_hour >= 2 && *current_hour < 8) {
-            printf("Наступило 02:00 ночи! Герой падает без сил от усталости.\n");
+        if (*current_hour >= 2 && *current_hour < 8) {
+            printf("\n[ЭВАКУАЦИЯ] Наступило 02:00 ночи! Герой падает без сил...\n");
             printf("Спасательная служба доставила вас домой, забрав половину золота.\n");
             p->gold /= 2;
-            break;
+            free_map(&m);
+            return;
         }
-        
+
         printf("\n=== Лес (Этаж: %d) ===\n", m->depth);
         if (m->biome == BIOME_HEATH) printf("Биом: Редколесье\n");
         else if (m->biome == BIOME_SWAMP) printf("Биом: Топь\n");
@@ -163,9 +163,10 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
         }
         
         if (p->stamina <= 0) {
-            printf("Вы устали! Эвакуация...\n");
+            printf("\n[ЭВАКУАЦИЯ] Вы устали! Спасательная служба забрала половину золота.\n");
             p->gold /= 2;
-            break;
+            free_map(&m);
+            return;
         }
 
         m->grid[p->y][p->x] = cell_under;
@@ -176,7 +177,20 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
             printf("Переход на новый этаж!\n");
             (*current_hour)++;
             p->stamina -= 5;
-            if (p->stamina <= 0) { printf("Обессилели! Эвакуация...\n"); p->gold /= 2; break; }
+
+            if (*current_hour >= 2 && *current_hour < 8) {
+                printf("\n[ЭВАКУАЦИЯ] Наступило 02:00 ночи прямо во время перехода!\n");
+                p->gold /= 2;
+                free_map(&m);
+                return;
+            }
+            
+            if (p->stamina <= 0) { 
+                printf("\n[ЭВАКУАЦИЯ] Вы обессилели при переходе!\n"); 
+                p->gold /= 2; 
+                free_map(&m);
+                return; 
+            }
             
             int reward = BASE_GOLD_MULTIPLIER * m->depth;
             if (m->biome == BIOME_CAVE) reward *= 3;

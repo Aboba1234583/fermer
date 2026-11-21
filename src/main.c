@@ -67,12 +67,27 @@ int main(void) {
                     } 
                     else if (time_choice == 2) {
                         int hours = get_int_input("Сколько часов ждать? ", 1, 100);
-                        int new_hour = current_hour + hours;
-                        if (new_hour >= 2 && new_hour < 8) {
+                        int temp_hour = current_hour;
+                        int temp_day = current_day;
+                        int crosses_night = 0;
+
+                        for (int i = 0; i < hours; i++) {
+                            temp_hour++;
+                            if (temp_hour >= 24) {
+                                temp_hour = 0;
+                                temp_day++;
+                            }
+                            if (temp_hour >= 2 && temp_hour < 8) {
+                                crosses_night = 1;
+                                break;
+                            }
+                        }
+
+                        if (crosses_night) {
                             printf("Нельзя проматывать через ночь (02:00 - 08:00)!\n");
                         } else {
-                            current_hour += hours;
-                            while (current_hour >= 24) { current_hour -= 24; current_day++; }
+                            current_hour = temp_hour;
+                            current_day = temp_day;
                             printf("Прошло %d часов.\n", hours);
                         }
                     } 
@@ -90,7 +105,7 @@ int main(void) {
                 }
                 break;
             }
-
+                
             case 4:
                 if (player == NULL) printf("Сначала создайте игрока!\n");
                 else print_inventory(player->inventory, item_names, INVENTORY_SIZE);
@@ -125,7 +140,9 @@ int main(void) {
                 
             case 9: printf("Проверка рецептов (заглушка).\n"); break;
             
-            case 10: adventure_mode(&player, &current_day, &current_hour, item_names); break;
+            case 10: 
+                adventure_mode(&player, &current_day, &current_hour, item_names); 
+                break;
         }
     }
     return 0;
