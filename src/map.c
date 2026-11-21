@@ -95,6 +95,14 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
     int edge_crosses = 0, portal_active = 0;
 
     while (1) {
+
+        if(*current_hour >= 2 && *current_hour < 8) {
+            printf("Наступило 02:00 ночи! Герой падает без сил от усталости.\n");
+            printf("Спасательная служба доставила вас домой, забрав половину золота.\n");
+            p->gold /= 2;
+            break;
+        }
+        
         printf("\n=== Лес (Этаж: %d) ===\n", m->depth);
         if (m->biome == BIOME_HEATH) printf("Биом: Редколесье\n");
         else if (m->biome == BIOME_SWAMP) printf("Биом: Топь\n");
