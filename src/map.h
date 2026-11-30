@@ -1,6 +1,5 @@
 #ifndef MAP_H
 #define MAP_H
-
 #include "player.h"
 #include "entity.h"
 
@@ -9,7 +8,6 @@
 #define EMPTY '.'
 #define PLAYER_SYM '@'
 #define PORTAL 'P'
-#define WALL '#'
 #define BASE_GOLD_MULTIPLIER 10
 
 typedef struct {
@@ -17,13 +15,12 @@ typedef struct {
     int height;
     int width;
     int depth;
-    Entity entities[MAX_ENTITIES];
-    int entity_count;
+    Entity *entities;
+    int entity_count; 
 } Map;
 
 Map* create_map(int depth);
 void free_map(Map **m);
 void generate_map(Map *m, Player *p);
 void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char item_names[][MAX_NAME_LEN]);
-
 #endif

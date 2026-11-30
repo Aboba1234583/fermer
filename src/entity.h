@@ -29,5 +29,7 @@ typedef struct {
 } Entity;
 
 Entity create_entity(EntityType type, int x, int y, int depth);
+Entity* generate_entities(int* count, int width, int height, int depth);
+void free_entities(Entity** entities, int count);
 
 #endif
