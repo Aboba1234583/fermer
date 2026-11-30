@@ -10,6 +10,8 @@ Player* create_player(void) {
     p->max_stamina = 50; p->stamina = 50;
     p->gold = 0;
     p->x = 0; p->y = 0;
+    p->attack = 5;
+    p->defense = 2;
     
     int default_inv[INVENTORY_SIZE] = {4, 6, 0, 2, 0, 3, 8, 0, 1, 0};
     for (int i = 0; i < INVENTORY_SIZE; i++) p->inventory[i] = default_inv[i];
@@ -28,7 +30,7 @@ void free_player(Player **p) {
 
 void print_player_stats(const Player *p, int day, int hour, char item_names[][MAX_NAME_LEN]) {
     if (p == NULL) { printf("Персонаж не создан!\n"); return; }
-    printf("\n=== Карточка ===\nИмя: %s\nHP: %d/%d | Выносливость: %d/%d | Золото: %d\nВремя: День %d, %02d:00\n", 
-           p->name, p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, day, hour);
+    printf("\n=== Карточка ===\nИмя: %s\nHP: %d/%d | Силы: %d/%d | Золото: %d\nАтака: %d | Защита: %d\nВремя: День %d, %02d:00\n", 
+           p->name, p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, p->attack, p->defense, day, hour);
     print_inventory(p->inventory, item_names, INVENTORY_SIZE);
 }
