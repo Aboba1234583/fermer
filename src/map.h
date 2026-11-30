@@ -2,29 +2,23 @@
 #define MAP_H
 
 #include "player.h"
+#include "entity.h"
 
 #define MAP_MIN_SIZE 5
 #define MAP_MAX_SIZE 30
-#define TREE_CHANCE 15
-#define STONE_CHANCE 15
-#define CAMP '^'
-#define PORTAL 'P'
-#define PLAYER_SYM '@'
 #define EMPTY '.'
-#define TREE 'T'
-#define STONE 'R'
+#define PLAYER_SYM '@'
+#define PORTAL 'P'
+#define WALL '#'
 #define BASE_GOLD_MULTIPLIER 10
-
-typedef enum {
-    BIOME_DEFAULT, BIOME_HEATH, BIOME_SWAMP, BIOME_RUINS, BIOME_CAVE
-} Biome;
 
 typedef struct {
     char **grid;
     int height;
     int width;
     int depth;
-    Biome biome;
+    Entity entities[MAX_ENTITIES];
+    int entity_count;
 } Map;
 
 Map* create_map(int depth);
