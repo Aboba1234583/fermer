@@ -7,13 +7,18 @@ Map* create_map(int depth) {
     m->height = MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1);
     m->width = MAP_MIN_SIZE + rand() % (MAP_MAX_SIZE - MAP_MIN_SIZE + 1);
     
+    int r = rand() % 100;
+    if (r < 25) m->biome = BIOME_HEATH;
+    else if (r < 50) m->biome = BIOME_SWAMP;
+    else if (r < 75) m->biome = BIOME_RUINS;
+    else m->biome = BIOME_CAVE;
+    
     m->grid = (char**)malloc(m->height * sizeof(char*));
     for (int i = 0; i < m->height; i++) {
         m->grid[i] = (char*)malloc(m->width * sizeof(char));
         for(int j=0; j<m->width; j++) m->grid[i][j] = EMPTY;
     }
     
-    // Выделяем память под сущности
     int max_ents = (m->width * m->height * ENTITY_DENSITY) / 100;
     m->entities = (Entity*)malloc(max_ents * sizeof(Entity));
     m->entity_count = 0;
@@ -25,7 +30,7 @@ void free_map(Map **m) {
     if (m != NULL && *m != NULL) {
         for (int i = 0; i < (*m)->height; i++) free((*m)->grid[i]);
         free((*m)->grid);
-        free_entities(&(*m)->entities, (*m)->entity_count); // Очистка сущностей
+        free_entities(&(*m)->entities, (*m)->entity_count);
         printf("Память карты по адресу %p освобождена\n", (void*)*m);
         free(*m);
         *m = NULL;
@@ -33,23 +38,28 @@ void free_map(Map **m) {
 }
 
 void generate_map(Map *m, Player *p) {
-    // 1. Спавн сущностей
+    int tree_chance = 50;
+    if (m->biome == BIOME_HEATH) tree_chance += 15;
+    else if (m->biome == BIOME_RUINS) tree_chance -= 15;
+    
     int max_objs = (m->height * m->width * ENTITY_DENSITY) / 100;
     for (int i = 0; i < max_objs; i++) {
         int tx = rand() % m->width;
         int ty = rand() % m->height;
         if (m->grid[ty][tx] == EMPTY) {
             int r = rand() % 100;
-            EntityType type = (r < 60) ? ENT_TREE : (r < 90) ? ENT_ROCK : (r < 95) ? ENT_HEAL : ENT_MONSTER;
+            EntityType type;
+            if (r < tree_chance) type = ENT_TREE;
+            else if (r < tree_chance + 25) type = ENT_ROCK;
+            else if (r < tree_chance + 35) type = ENT_HEAL;
+            else type = ENT_MONSTER;
+            
             m->entities[m->entity_count] = create_entity(type, tx, ty, m->depth);
-            m->entities[m->entity_count].x = tx; 
-            m->entities[m->entity_count].y = ty;
             m->grid[ty][tx] = m->entities[m->entity_count].symbol;
             m->entity_count++;
         }
     }
 
-    // 2. БОСС И РЕШЕТКА (6-й вариант)
     if (m->depth % 3 == 0) {
         int px = m->width / 2, py = m->height / 2;
         if(px-1 >= 0) m->grid[py][px-1] = 'X';
@@ -70,15 +80,21 @@ void generate_map(Map *m, Player *p) {
         }
     }
 
-    // 3. Спавн игрока
     int h_placed = 0;
     while (!h_placed) {
         int ty = rand() % m->height, tx = rand() % m->width;
-        if (m->grid[ty][tx] == EMPTY) { 
-            p->y = ty; p->x = tx; h_placed = 1; 
-        }
+        if (m->grid[ty][tx] == EMPTY) { p->y = ty; p->x = tx; h_placed = 1; }
     }
     m->grid[p->y][p->x] = PLAYER_SYM;
+
+    int c_placed = 0;
+    while (!c_placed) {
+        int ty = rand() % m->height, tx = rand() % m->width;
+        if (m->grid[ty][tx] == EMPTY && !(ty == p->y && tx == p->x)) { 
+            m->grid[ty][tx] = '^'; 
+            c_placed = 1; 
+        }
+    }
 }
 
 void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char item_names[][MAX_NAME_LEN]) {
@@ -90,10 +106,20 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
     char action;
     int boss_alive = (m->depth % 3 == 0) ? 1 : 0;
     char last_event[256] = "Вы вошли в лес.";
+    char cell_under = EMPTY; 
+    int edge_crosses = 0;
+    int portal_active = 0;
+    int res_collected = 0;
+    int monsters_killed = 0;
 
     while (1) {
-        // --- 3. RENDER ---
-        // (очистка экрана в терминале)
+        if (*current_hour >= 2 && *current_hour < 8) {
+            printf("\n[ЭВАКУАЦИЯ] Наступило 02:00 ночи! Герой падает без сил...\n");
+            p->gold /= 2;
+            if (m != NULL) free_map(&m);
+            return;
+        }
+
         #ifdef _WIN32
             system("cls");
         #else
@@ -101,8 +127,14 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
         #endif
 
         printf("=== Лес (Этаж: %d) ===\n", m->depth);
+        if (m->biome == BIOME_HEATH) printf("Биом: Редколесье\n");
+        else if (m->biome == BIOME_SWAMP) printf("Биом: Топь (шаг = 2 стамины)\n");
+        else if (m->biome == BIOME_RUINS) printf("Биом: Каменные руины\n");
+        else if (m->biome == BIOME_CAVE) printf("Биом: Кристальная пещера (x3 золота)\n");
+        
         if (boss_alive) printf("[!] БОСС ЖИВ! Решетка (X) блокирует портал (P).\n");
         printf("HP: %d/%d | Силы: %d/%d | Золото: %d\n", p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold);
+        printf("Переходов через край: %d/3\n", edge_crosses);
         
         for (int i = 0; i < m->height; i++) {
             for (int j = 0; j < m->width; j++) {
@@ -111,15 +143,21 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
             }
             printf("\n");
         }
-        printf("Последнее событие: %s\n", last_event); // ВАЖНОЕ ТРЕБОВАНИЕ
-        printf("Ход (W/A/S/D, Q-выход): ");
+        printf("Последнее событие: %s\n", last_event);
+        printf("Ход (W/A/S/D, M-карта, Q-выход): ");
         
-        // --- 1. INPUT ---
         scanf(" %c", &action);
         clear_input_buffer();
+        
         if (action == 'q' || action == 'Q') {
-            snprintf(last_event, sizeof(last_event), "Вы вышли из леса.");
-            break;
+            if (cell_under == '^') { printf("Вы у костра и вернулись на ферму.\n"); break; }
+            else { printf("Выход возможен только у костра (^)!\n"); continue; }
+        }
+
+        if (action == 'm' || action == 'M') {
+            if (p->stamina >= 5) { p->stamina -= 5; p->gold += 20; snprintf(last_event, sizeof(last_event), "Карта зарисована! +20 золота."); }
+            else { snprintf(last_event, sizeof(last_event), "Не хватает сил на карту!"); }
+            continue;
         }
 
         int new_y = p->y, new_x = p->x;
@@ -129,8 +167,9 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
         else if (action == 'd' || action == 'D') new_x++;
         else continue;
 
-        // --- 2. UPDATE ---
+        int crossed = 0;
         if (new_y < 0 || new_y >= m->height || new_x < 0 || new_x >= m->width) {
+            crossed = 1;
             new_y = (new_y % m->height + m->height) % m->height;
             new_x = (new_x % m->width + m->width) % m->width;
         }
@@ -150,50 +189,38 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
         if (entity_idx != -1) {
             Entity *e = &m->entities[entity_idx];
             
+            p->stamina -= 2;
+            if (p->stamina <= 0) {
+                snprintf(last_event, sizeof(last_event), "Вы истощены и потеряли сознание...");
+                free_map(&m); return;
+            }
+            
             if (e->type == ENT_BOSS) {
                 int dmg_to_boss = p->attack;
                 int dmg_to_player = e->attack - (p->defense / 2);
                 if (dmg_to_player < 1) dmg_to_player = 1;
-                
-                e->hp -= dmg_to_boss;
-                p->hp -= dmg_to_player;
+                e->hp -= dmg_to_boss; p->hp -= dmg_to_player;
                 snprintf(last_event, sizeof(last_event), "Бой с Боссом! Вы нанесли %d, получили %d.", dmg_to_boss, dmg_to_player);
-                
                 if (e->hp <= 0) {
                     snprintf(last_event, sizeof(last_event), "БОСС ПОВЕРЖЕН! Решетка снята, +%d золота.", 100 * m->depth);
-                    e->is_alive = 0;
-                    m->grid[e->y][e->x] = EMPTY;
-                    p->gold += 100 * m->depth;
-                    boss_alive = 0;
-                    for(int i=0; i<m->height; i++)
-                        for(int j=0; j<m->width; j++)
-                            if(m->grid[i][j] == 'X') m->grid[i][j] = EMPTY;
-                    
+                    e->is_alive = 0; m->grid[e->y][e->x] = EMPTY; p->gold += 100 * m->depth; boss_alive = 0;
+                    for(int i=0; i<m->height; i++) for(int j=0; j<m->width; j++) if(m->grid[i][j] == 'X') m->grid[i][j] = EMPTY;
                     for(int i=0; i<10; i++) if(p->inventory[i] == 0) { p->inventory[i] = e->drop_item_id; break; }
+                    monsters_killed++;
                 } else if (p->hp <= 0) {
-                    snprintf(last_event, sizeof(last_event), "Вас убили... Эвакуация.");
-                    free_map(&m); return;
+                    snprintf(last_event, sizeof(last_event), "Вас убили..."); free_map(&m); return;
                 }
             } 
             else if (e->type == ENT_TREE || e->type == ENT_ROCK) {
                 e->hp -= p->attack;
-                p->stamina -= 2;
                 snprintf(last_event, sizeof(last_event), "Вы ударили ресурс на %d.", p->attack);
-                
                 if (e->hp <= 0) {
                     int added = 0;
-                    for(int i=0; i<10; i++) { 
-                        if(p->inventory[i] == 0) { 
-                            p->inventory[i] = e->drop_item_id; 
-                            added = 1;
-                            break; 
-                        } 
-                    }
+                    for(int i=0; i<10; i++) if(p->inventory[i] == 0) { p->inventory[i] = e->drop_item_id; added = 1; break; }
                     if (added) snprintf(last_event, sizeof(last_event), "Ресурс разрушен! Получено: %s", item_names[e->drop_item_id]);
-                    else snprintf(last_event, sizeof(last_event), "Ресурс разрушен, но рюкзак полон!");
-                    
-                    e->is_alive = 0;
-                    m->grid[e->y][e->x] = EMPTY;
+                    else snprintf(last_event, sizeof(last_event), "Рюкзак полон!");
+                    e->is_alive = 0; m->grid[e->y][e->x] = EMPTY;
+                    res_collected++;
                 }
             }
             else if (e->type == ENT_HEAL) {
@@ -205,48 +232,77 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
                 int dmg_to_monster = p->attack;
                 int dmg_to_player = e->attack - (p->defense / 2);
                 if (dmg_to_player < 1) dmg_to_player = 1;
-                
-                e->hp -= dmg_to_monster;
-                p->hp -= dmg_to_player;
+                e->hp -= dmg_to_monster; p->hp -= dmg_to_player;
                 snprintf(last_event, sizeof(last_event), "Бой с монстром! Вы нанесли %d, получили %d.", dmg_to_monster, dmg_to_player);
-                
                 if (e->hp <= 0) {
                     snprintf(last_event, sizeof(last_event), "Монстр убит! +10 золота.");
-                    e->is_alive = 0; m->grid[e->y][e->x] = EMPTY;
-                    p->gold += 10;
+                    e->is_alive = 0; m->grid[e->y][e->x] = EMPTY; p->gold += 10;
+                    monsters_killed++;
                 } else if (p->hp <= 0) {
-                    snprintf(last_event, sizeof(last_event), "Вас убили... Эвакуация.");
-                    free_map(&m); return;
+                    snprintf(last_event, sizeof(last_event), "Вас убили..."); free_map(&m); return;
                 }
             }
             continue;
         }
 
-        // Шаг по пустой клетке
-        p->stamina--;
+        if (m->biome == BIOME_SWAMP) p->stamina -= 2;
+        else p->stamina--;
+        
+        m->grid[p->y][p->x] = cell_under;
+        cell_under = m->grid[new_y][new_x];
+        
         p->y = new_y; p->x = new_x;
-        if (p->stamina <= 0) { 
-            snprintf(last_event, sizeof(last_event), "Вы устали. Эвакуация...");
-            free_map(&m); return; 
-        }
+        
+        if (p->stamina <= 0) { snprintf(last_event, sizeof(last_event), "Вы устали. Эвакуация..."); free_map(&m); return; }
         m->grid[p->y][p->x] = PLAYER_SYM;
 
-        if (m->grid[p->y][p->x] == 'P') {
-            snprintf(last_event, sizeof(last_event), "Переход на новый этаж!");
+        if (cell_under == 'P') {
+            int reward = BASE_GOLD_MULTIPLIER * m->depth;
+            if (m->biome == BIOME_CAVE) reward *= 3;
+            p->gold += reward;
+            snprintf(last_event, sizeof(last_event), "Переход! Награда: %d золота.", reward);
             (*current_hour)++;
-            free_map(&m);
-            m = create_map(m->depth + 1);
+            
+            int next_depth = m->depth + 1;
+            if (m != NULL) free_map(&m);
+            
+            m = create_map(next_depth); 
+            p->y = 0; p->x = 0;
             generate_map(m, p);
+            
             boss_alive = (m->depth % 3 == 0) ? 1 : 0;
+            cell_under = EMPTY;
+            edge_crosses = 0; portal_active = 0;
+            continue; 
+        }
+
+        if (crossed) {
+            edge_crosses++;
+            snprintf(last_event, sizeof(last_event), "Край пересечен (закольцовано)! %d/3", edge_crosses);
+            if (edge_crosses >= 3 && !portal_active) {
+                portal_active = 1;
+                snprintf(last_event, sizeof(last_event), "Появился портал (P)!");
+                int p_placed = 0;
+                while (!p_placed) {
+                    int ty = rand() % m->height, tx = rand() % m->width;
+                    if (m->grid[ty][tx] == EMPTY && !(ty == p->y && tx == p->x)) { 
+                        m->grid[ty][tx] = PORTAL; 
+                        p_placed = 1; 
+                    }
+                }
+            }
         }
     }
 
-    // --- 3. ЖУРНАЛ ---
     if (p->stamina <= 0) { p->gold /= 2; }
+    
     char diary_text[512];
-    snprintf(diary_text, sizeof(diary_text), "Поход завершен. Этаж: %d.\n", m->depth);
+    snprintf(diary_text, sizeof(diary_text), 
+             "Поход завершен. День: %d, Этаж: %d. Собрано ресурсов: %d. Убито монстров: %d.\n", 
+             *current_day, m->depth, res_collected, monsters_killed);
+             
     write_diary_to_file("diary.txt", diary_text);
     printf("\n[ДНЕВНИК] %s", diary_text);
-
-    free_map(&m);
+    
+    if (m != NULL) free_map(&m);
 }

@@ -6,9 +6,9 @@
 #include <string.h>
 
 #define MAX_ENTITIES 200
-#define ENTITY_DENSITY 10 
-#define HP_MULTIPLIER 1.5 
-#define BOSS_MULTIPLIER 3 
+#define ENTITY_DENSITY 15
+#define HP_MULTIPLIER 1.5
+#define BOSS_MULTIPLIER 3
 
 typedef enum {
     ENT_TREE, 

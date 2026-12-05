@@ -6,12 +6,12 @@ Player* create_player(void) {
     get_string_input("Введите имя фермера: ", p->name, sizeof(p->name));
     if (strlen(p->name) == 0) strcpy(p->name, "Безымянный");
     
-    p->max_hp = 100; p->hp = 100;
-    p->max_stamina = 50; p->stamina = 50;
+    p->max_hp = 999; p->hp = 999;
+    p->max_stamina = 999; p->stamina = 999;
     p->gold = 0;
     p->x = 0; p->y = 0;
-    p->attack = 5;   // <--- Стартовая атака
-    p->defense = 2;  // <--- Стартовая защита
+    p->attack = 5;
+    p->defense = 2;
     
     int default_inv[INVENTORY_SIZE] = {4, 6, 0, 2, 0, 3, 8, 0, 1, 0};
     for (int i = 0; i < INVENTORY_SIZE; i++) p->inventory[i] = default_inv[i];
