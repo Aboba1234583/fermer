@@ -7,6 +7,7 @@
 
 #define MAX_NAME_LEN 32
 #define MAX_BUFFER 512
+#define MAX_ITEMS 10
 
 void clear_input_buffer(void);
 int get_int_input(const char *prompt, int min, int max);
