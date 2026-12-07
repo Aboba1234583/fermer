@@ -135,9 +135,9 @@ int main(int argc, char *argv[]) {
                             printf("Вы отдохнули.\n");
                         }
                         
-                       // if (player != NULL) {
-                           // save_game(player, current_day, current_hour, "autosave.txt");
-                       // }
+                        if (player != NULL) {
+                            save_game(player, current_day, current_hour, "autosave.txt");
+                        }
                     }
                 }
                 break;
@@ -185,7 +185,7 @@ int main(int argc, char *argv[]) {
             
             case 10: 
                 adventure_mode(&player, &current_day, &current_hour, item_names); 
-               // if (player != NULL) save_game(player, current_day, current_hour, "autosave.txt");
+                if (player != NULL) save_game(player, current_day, current_hour, "autosave.txt");
                 break;
 
             case 100:
