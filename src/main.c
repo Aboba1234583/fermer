@@ -16,25 +16,25 @@ int main(int argc, char *argv[]) {
     int current_day = 1, current_hour = 8;
     char save_filename[64] = "save.txt";
 
-    //if (argc > 1) {
-        //if (strcmp(argv[1], "--restore") == 0) {
-            //printf("[СИСТЕМА] Восстановление из бэкапа...\n");
-            //FILE *src = fopen("save.bak", "r");
-            //FILE *dst = fopen("save.txt", "w");
-            //if (src && dst) {
-                //char ch;
-                //while ((ch = fgetc(src)) != EOF) fputc(ch, dst);
-                //fclose(src); fclose(dst);
-               // printf("[СИСТЕМА] Восстановлено!\n");
-           // } else {
-               // printf("[ОШИБКА] Бэкап не найден!\n");
-           // }
-       // } else {
-            //strncpy(save_filename, argv[1], sizeof(save_filename) - 1);
-           // printf("[СИСТЕМА] Попытка автозагрузки из %s...\n", save_filename);
-           // player = load_game(&current_day, &current_hour, save_filename);
-       // }
-  //  }
+    if (argc > 1) {
+        if (strcmp(argv[1], "--restore") == 0) {
+            printf("[СИСТЕМА] Восстановление из бэкапа...\n");
+            FILE *src = fopen("save.bak", "r");
+            FILE *dst = fopen("save.txt", "w");
+            if (src && dst) {
+                char ch;
+                while ((ch = fgetc(src)) != EOF) fputc(ch, dst);
+                fclose(src); fclose(dst);
+                printf("[СИСТЕМА] Восстановлено!\n");
+            } else {
+                printf("[ОШИБКА] Бэкап не найден!\n");
+            }
+        } else {
+            strncpy(save_filename, argv[1], sizeof(save_filename) - 1);
+            printf("[СИСТЕМА] Попытка автозагрузки из %s...\n", save_filename);
+            player = load_game(&current_day, &current_hour, save_filename);
+        }
+    }
 
     while (1) {
         printf("\n=== Меню ===\n");
