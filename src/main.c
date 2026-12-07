@@ -1,17 +1,40 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include "utils.h"
 #include "player.h"
 #include "map.h"
+#include "save.h"
 
-int main(void) {
+int main(int argc, char *argv[]) {
     srand(time(NULL));
     char item_names[10][MAX_NAME_LEN];
     load_item_names("items.txt", item_names);
     
     Player *player = NULL;
-    int current_day = 1, current_hour = 8, choice;
+    int current_day = 1, current_hour = 8;
+    char save_filename[64] = "save.txt";
+
+    //if (argc > 1) {
+        //if (strcmp(argv[1], "--restore") == 0) {
+            //printf("[СИСТЕМА] Восстановление из бэкапа...\n");
+            //FILE *src = fopen("save.bak", "r");
+            //FILE *dst = fopen("save.txt", "w");
+            //if (src && dst) {
+                //char ch;
+                //while ((ch = fgetc(src)) != EOF) fputc(ch, dst);
+                //fclose(src); fclose(dst);
+               // printf("[СИСТЕМА] Восстановлено!\n");
+           // } else {
+               // printf("[ОШИБКА] Бэкап не найден!\n");
+           // }
+       // } else {
+            //strncpy(save_filename, argv[1], sizeof(save_filename) - 1);
+           // printf("[СИСТЕМА] Попытка автозагрузки из %s...\n", save_filename);
+           // player = load_game(&current_day, &current_hour, save_filename);
+       // }
+  //  }
 
     while (1) {
         printf("\n=== Меню ===\n");
@@ -27,8 +50,18 @@ int main(void) {
         printf("[8] Записать дневник\n");
         printf("[9] Проверка рецептов\n");
         printf("[10] Отправиться в приключение\n");
+        printf("[S] Сохранить игру\n");
+        printf("[L] Загрузить игру\n");
+        printf("[P] Показать статистику\n");
 
-        choice = get_int_input("Ваш выбор: ", 0, 10);
+        char input[10];
+        get_string_input("Ваш выбор: ", input, sizeof(input));
+
+        int choice = -1;
+        if (strcasecmp(input, "S") == 0) choice = 100;
+        else if (strcasecmp(input, "L") == 0) choice = 101;
+        else if (strcasecmp(input, "P") == 0) choice = 102;
+        else choice = atoi(input);
 
         switch (choice) {
             case 0: 
@@ -66,7 +99,7 @@ int main(void) {
                         print_clock(current_day, current_hour);
                     } 
                     else if (time_choice == 2) {
-                        int hours = get_int_input("Сколько часов ждать? ", 1, 100);
+                        int hours = get_int_input("Сколько часов ждать? ", 1, 1000);
                         int temp_hour = current_hour;
                         int temp_day = current_day;
                         int crosses_night = 0;
@@ -101,6 +134,10 @@ int main(void) {
                         } else {
                             printf("Вы отдохнули.\n");
                         }
+                        
+                       // if (player != NULL) {
+                           // save_game(player, current_day, current_hour, "autosave.txt");
+                       // }
                     }
                 }
                 break;
@@ -135,14 +172,41 @@ int main(void) {
                 
             case 8:
                 if (player == NULL) printf("Сначала создайте игрока!\n");
-                else { char d[MAX_BUFFER]; snprintf(d, sizeof(d), "День: %d, Время: %02d:00, Золото: %d\n", current_day, current_hour, player->gold); write_diary_to_file("diary.txt", d); }
+                else { 
+                    char d[MAX_BUFFER]; 
+                    snprintf(d, sizeof(d), "День: %d, Время: %02d:00, Золото: %d\n", current_day, current_hour, player->gold); 
+                    write_diary_to_file("diary.txt", d); 
+                }
                 break;
                 
-            case 9: printf("Проверка рецептов (заглушка).\n"); break;
+            case 9: 
+                printf("Проверка рецептов (заглушка).\n"); 
+                break;
             
             case 10: 
                 adventure_mode(&player, &current_day, &current_hour, item_names); 
+               // if (player != NULL) save_game(player, current_day, current_hour, "autosave.txt");
                 break;
+
+            case 100:
+                if (player == NULL) printf("Сначала создайте игрока!\n");
+                else save_game(player, current_day, current_hour, save_filename);
+                break;
+                
+            case 101:
+                if (player != NULL) {
+                    printf("Удаляем текущего персонажа перед загрузкой...\n");
+                    free_player(&player);
+                }
+                player = load_game(&current_day, &current_hour, save_filename);
+                break;
+                
+            case 102:
+                print_statistics(player);
+                break;
+                
+            default:
+                printf("Неверный пункт меню!\n");
         }
     }
     return 0;
