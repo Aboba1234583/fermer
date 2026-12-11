@@ -11,7 +11,8 @@ int main(int argc, char *argv[]) {
     srand(time(NULL));
     char item_names[10][MAX_NAME_LEN];
     load_item_names("items.txt", item_names);
-    
+    time_t session_start_time = time(NULL);
+
     Player *player = NULL;
     int current_day = 1, current_hour = 8;
     char save_filename[64] = "save.txt";
@@ -64,7 +65,11 @@ int main(int argc, char *argv[]) {
         else choice = atoi(input);
 
         switch (choice) {
-            case 0: 
+            case 0:
+            if (player != NULL) {
+                    time_t session_end_time = time(NULL);
+                    player->stats.total_play_time += (long)difftime(session_end_time, session_start_time);
+                }
                 free_player(&player); 
                 printf("Выход.\n"); 
                 return 0;

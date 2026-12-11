@@ -1,4 +1,3 @@
-#include "utils.h"
 #include "map.h"
 #include <time.h>
 
@@ -203,6 +202,10 @@ void update_game(GameState *gs, char action) {
             int dmg_to_boss = p->attack;
             int dmg_to_player = e->attack - (p->defense / 2);
             if (dmg_to_player < 1) dmg_to_player = 1;
+            
+            if (dmg_to_boss > p->stats.max_damage_dealt) p->stats.max_damage_dealt = dmg_to_boss;
+            if (dmg_to_player > p->stats.max_damage_received) p->stats.max_damage_received = dmg_to_player;
+            
             e->hp -= dmg_to_boss; p->hp -= dmg_to_player;
             snprintf(gs->last_event, sizeof(gs->last_event), "Бой с Боссом! Вы нанесли %d, получили %d.", dmg_to_boss, dmg_to_player);
             if (e->hp <= 0) {
@@ -211,6 +214,7 @@ void update_game(GameState *gs, char action) {
                 for(int i=0; i<m->height; i++) for(int j=0; j<m->width; j++) if(m->grid[i][j] == 'X') m->grid[i][j] = EMPTY;
                 for(int i=0; i<10; i++) if(p->inventory[i] == 0) { p->inventory[i] = e->drop_item_id; break; }
                 gs->monsters_killed++;
+                p->stats.monsters_killed++;
             } else if (p->hp <= 0) {
                 snprintf(gs->last_event, sizeof(gs->last_event), "Вас убили..."); gs->is_running = 0;
             }
@@ -225,23 +229,30 @@ void update_game(GameState *gs, char action) {
                 else snprintf(gs->last_event, sizeof(gs->last_event), "Рюкзак полон!");
                 e->is_alive = 0; m->grid[e->y][e->x] = EMPTY;
                 gs->res_collected++;
+                p->stats.resources_collected++;
             }
         }
         else if (e->type == ENT_HEAL) {
             p->hp += 20; if (p->hp > p->max_hp) p->hp = p->max_hp;
             snprintf(gs->last_event, sizeof(gs->last_event), "Аптечка! +20 HP.");
             e->is_alive = 0; m->grid[e->y][e->x] = EMPTY;
+            p->stats.heal_collected++;
         }
         else if (e->type == ENT_MONSTER) {
             int dmg_to_monster = p->attack;
             int dmg_to_player = e->attack - (p->defense / 2);
             if (dmg_to_player < 1) dmg_to_player = 1;
+            
+            if (dmg_to_monster > p->stats.max_damage_dealt) p->stats.max_damage_dealt = dmg_to_monster;
+            if (dmg_to_player > p->stats.max_damage_received) p->stats.max_damage_received = dmg_to_player;
+            
             e->hp -= dmg_to_monster; p->hp -= dmg_to_player;
             snprintf(gs->last_event, sizeof(gs->last_event), "Бой с монстром! Вы нанесли %d, получили %d.", dmg_to_monster, dmg_to_player);
             if (e->hp <= 0) {
                 snprintf(gs->last_event, sizeof(gs->last_event), "Монстр убит! +10 золота.");
                 e->is_alive = 0; m->grid[e->y][e->x] = EMPTY; p->gold += 10;
                 gs->monsters_killed++;
+                p->stats.monsters_killed++;
             } else if (p->hp <= 0) {
                 snprintf(gs->last_event, sizeof(gs->last_event), "Вас убили..."); gs->is_running = 0;
             }
@@ -256,6 +267,7 @@ void update_game(GameState *gs, char action) {
     gs->cell_under = m->grid[new_y][new_x];
     
     p->y = new_y; p->x = new_x;
+    p->stats.steps_taken++;
     
     if (p->stamina <= 0) { snprintf(gs->last_event, sizeof(gs->last_event), "Вы устали. Эвакуация..."); gs->is_running = 0; return; }
     m->grid[p->y][p->x] = PLAYER_SYM;
@@ -268,6 +280,8 @@ void update_game(GameState *gs, char action) {
         (*(gs->current_hour))++;
         
         int next_depth = m->depth + 1;
+        if (next_depth > p->stats.max_depth) p->stats.max_depth = next_depth;
+        
         if (m != NULL) free_map(&m);
         
         m = create_map(next_depth); 
@@ -303,6 +317,8 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
     Player *p = *p_ptr;
     if (p == NULL || p->stamina <= 0) { printf("Нельзя идти в приключение!\n"); return; }
 
+    time_t floor_start_time = time(NULL);
+
     GameState gs;
     gs.m = create_map(1);
     gs.p = p;
@@ -330,6 +346,21 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
         render_game(&gs);
         char action = process_input();
         update_game(&gs, action);
+
+        if (gs.m->depth > 1 && gs.cell_under == EMPTY && gs.edge_crosses == 0) {
+             time_t floor_end_time = time(NULL);
+             double elapsed = difftime(floor_end_time, floor_start_time);
+             if ((int)elapsed > 0 && (int)elapsed < p->stats.min_floor_time) {
+                 p->stats.min_floor_time = (int)elapsed;
+             }
+             floor_start_time = time(NULL);
+        }
+    }
+
+    time_t floor_end_time = time(NULL);
+    double elapsed = difftime(floor_end_time, floor_start_time);
+    if ((int)elapsed > 0 && (int)elapsed < p->stats.min_floor_time) {
+        p->stats.min_floor_time = (int)elapsed;
     }
 
     if (p->stamina <= 0) { p->gold /= 2; }

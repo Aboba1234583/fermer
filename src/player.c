@@ -56,6 +56,7 @@ void print_statistics(const Player *p) {
     printf("Макс. этаж: %d\n", p->stats.max_depth);
     printf("Макс. нанесённый урон: %d\n", p->stats.max_damage_dealt);
     printf("Макс. полученный урон: %d\n", p->stats.max_damage_received);
+    printf("Рекорд скорости этажа: %d сек.\n", p->stats.min_floor_time);
     printf("Суммарное время в игре: %ld сек.\n", p->stats.total_play_time);
     printf("============================\n");
 }
