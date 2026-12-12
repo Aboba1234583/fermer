@@ -26,8 +26,7 @@ void save_game(Player *p, int day, int hour, const char *filename) {
     if (file == NULL) { printf("Ошибка открытия файла для записи!\n"); return; }
 
     fprintf(file, "%s\n", p->name);
-    fprintf(file, "%d %d %d %d %d %d %d %d\n", p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, p->x, p->y, p->attack);
-    fprintf(file, "%d\n", p->defense);
+    fprintf(file, "%d %d %d %d %d %d %d %d %d\n", p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, p->x, p->y, p->attack, p->defense);
     
     for (int i = 0; i < INVENTORY_SIZE; i++) fprintf(file, "%d ", p->inventory[i]);
     fprintf(file, "\n");
@@ -52,8 +51,7 @@ Player* load_game(int *day, int *hour, const char *filename) {
     if (p == NULL) { fclose(file); return NULL; }
 
     if (fscanf(file, "%31s", p->name) != 1) { free(p); fclose(file); return NULL; }
-    if (fscanf(file, "%d %d %d %d %d %d %d %d", &p->hp, &p->max_hp, &p->stamina, &p->max_stamina, &p->gold, &p->x, &p->y, &p->attack) != 8) { free(p); fclose(file); return NULL; }
-    if (fscanf(file, "%d", &p->defense) != 1) { free(p); fclose(file); return NULL; }
+    if (fscanf(file, "%d %d %d %d %d %d %d %d %d", &p->hp, &p->max_hp, &p->stamina, &p->max_stamina, &p->gold, &p->x, &p->y, &p->attack, &p->defense) != 9) { free(p); fclose(file); return NULL; }
 
     for (int i = 0; i < INVENTORY_SIZE; i++) fscanf(file, "%d", &p->inventory[i]);
 
