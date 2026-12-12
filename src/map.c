@@ -17,6 +17,94 @@ typedef struct {
     int is_running;
 } GameState;
 
+void update_monsters(GameState *gs) {
+    Map *m = gs->m;
+    Player *p = gs->p;
+
+    for (int i = 0; i < m->entity_count; i++) {
+        Entity *e = &m->entities[i];
+        if (e->type != ENT_MONSTER || !e->is_alive) continue;
+
+        int dir = rand() % 4;
+        int new_x = e->x;
+        int new_y = e->y;
+
+        if (dir == 0) new_y--;
+        else if (dir == 1) new_y++;
+        else if (dir == 2) new_x--;
+        else if (dir == 3) new_x++;
+
+        if (new_x < 0 || new_x >= m->width || new_y < 0 || new_y >= m->height) continue;
+
+        char cell = m->grid[new_y][new_x];
+        if (cell == 'T' || cell == 'R' || cell == 'X' || cell == 'P') {
+            int other_idx = -1;
+            for (int j = 0; j < m->entity_count; j++) {
+                if (j != i && m->entities[j].is_alive && m->entities[j].x == new_x && m->entities[j].y == new_y) {
+                    other_idx = j; break;
+                }
+            }
+            if (other_idx != -1) {
+                Entity *other = &m->entities[other_idx];
+                if (other->type == ENT_TREE || other->type == ENT_ROCK) {
+                    other->hp -= e->attack;
+                    if (other->hp <= 0) {
+                        other->is_alive = 0;
+                        m->grid[other->y][other->x] = EMPTY;
+                    }
+                    snprintf(gs->last_event, sizeof(gs->last_event), "Монстр атаковал ресурс!");
+                }
+            }
+            continue;
+        }
+
+        if (new_x == p->x && new_y == p->y) {
+            int dmg = e->attack - (p->defense / 2);
+            if (dmg < 1) dmg = 1;
+            p->hp -= dmg;
+            snprintf(gs->last_event, sizeof(gs->last_event), "Монстр атаковал вас на %d урона!", dmg);
+            if (p->hp <= 0) { gs->is_running = 0; return; }
+            continue;
+        }
+
+        int other_idx = -1;
+        for (int j = 0; j < m->entity_count; j++) {
+            if (j != i && m->entities[j].is_alive && m->entities[j].x == new_x && m->entities[j].y == new_y) {
+                other_idx = j; break;
+            }
+        }
+
+        if (other_idx != -1) {
+            Entity *other = &m->entities[other_idx];
+            if (other->type == ENT_MONSTER) {
+                other->hp -= e->attack;
+                e->hp -= other->attack;
+                if (other->hp <= 0) { other->is_alive = 0; m->grid[other->y][other->x] = EMPTY; }
+                if (e->hp <= 0) { e->is_alive = 0; m->grid[e->y][e->x] = EMPTY; }
+                snprintf(gs->last_event, sizeof(gs->last_event), "Монстры подрались!");
+            }
+            continue;
+        }
+
+        if (cell == EMPTY || cell == '+') {
+            m->grid[e->y][e->x] = EMPTY;
+            e->x = new_x; e->y = new_y;
+            m->grid[e->y][e->x] = 'M';
+
+            if (cell == '+') {
+                for (int k = 0; k < m->entity_count; k++) {
+                    if (m->entities[k].is_alive && m->entities[k].x == new_x && m->entities[k].y == new_y) {
+                        m->entities[k].is_alive = 0;
+                        break;
+                    }
+                }
+                e->hp += 20;
+                if (e->hp > e->max_hp) e->hp = e->max_hp;
+            }
+        }
+    }
+}
+
 Map* create_map(int depth) {
     Map *m = (Map*)malloc(sizeof(Map));
     m->depth = depth;
@@ -257,6 +345,7 @@ void update_game(GameState *gs, char action) {
                 snprintf(gs->last_event, sizeof(gs->last_event), "Вас убили..."); gs->is_running = 0;
             }
         }
+        update_monsters(gs);
         return;
     }
 
@@ -292,6 +381,7 @@ void update_game(GameState *gs, char action) {
         gs->boss_alive = (m->depth % 3 == 0) ? 1 : 0;
         gs->cell_under = EMPTY;
         gs->edge_crosses = 0; gs->portal_active = 0;
+        update_monsters(gs);
         return;
     }
 
@@ -311,6 +401,7 @@ void update_game(GameState *gs, char action) {
             }
         }
     }
+    update_monsters(gs);
 }
 
 void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char item_names[][MAX_NAME_LEN]) {
@@ -346,15 +437,6 @@ void adventure_mode(Player **p_ptr, int *current_day, int *current_hour, char it
         render_game(&gs);
         char action = process_input();
         update_game(&gs, action);
-
-        if (gs.m->depth > 1 && gs.cell_under == EMPTY && gs.edge_crosses == 0) {
-             time_t floor_end_time = time(NULL);
-             double elapsed = difftime(floor_end_time, floor_start_time);
-             if ((int)elapsed > 0 && (int)elapsed < p->stats.min_floor_time) {
-                 p->stats.min_floor_time = (int)elapsed;
-             }
-             floor_start_time = time(NULL);
-        }
     }
 
     time_t floor_end_time = time(NULL);
